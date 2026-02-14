@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DevOps概念ガイド</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;700&display=swap');
+        
+        body {
+            font-family: 'Noto Sans JP', sans-serif;
+            background-color: #f8fafc;
+            overflow-x: hidden;
+        }
+
+        .loop-container {
+            position: relative;
+            height: 400px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .svg-loop {
+            width: 100%;
+            max-width: 600px;
+            filter: drop-shadow(0 10px 15px rgba(0,0,0,0.1));
+        }
+
+        .node-label {
+            font-size: 14px;
+            font-weight: bold;
+            fill: #334155;
+            pointer-events: none;
+        }
+
+        .pulse-dot-group {
+            pointer-events: none;
+        }
+
+        .pulse-dot {
+            fill: #3b82f6;
+            transition: fill 0.5s ease;
+        }
+
+        .dot-text {
+            fill: white;
+            font-size: 10px;
+            font-weight: bold;
+            text-anchor: middle;
+            dominant-baseline: middle;
+            pointer-events: none;
+        }
+
+        .card-hover {
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .card-hover:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1);
+        }
+
+        .step-info {
+            display: none;
+            opacity: 0;
+        }
+        
+        .step-info.active {
+            display: block;
+            animation: fadeIn 0.5s forwards;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="text-slate-800">
+
+    <!-- Hero Section -->
+    <header class="bg-gradient-to-r from-blue-600 to-emerald-500 py-16 px-4 text-white text-center">
+        <h1 class="text-4xl md:text-5xl font-bold mb-4">DevOpsとは何か？</h1>
+        <p class="text-lg md:text-xl opacity-90 max-w-2xl mx-auto">
+            開発(Development)と運用(Operations)が手を取り合い、価値を素早く、安定して提供し続けるための文化と手法。
+        </p>
+    </header>
+
+    <main class="max-w-6xl mx-auto px-4 py-12">
+        
+        <!-- Interactive Loop Section -->
+        <section class="bg-white rounded-3xl shadow-xl p-8 mb-16 overflow-hidden">
+            <h2 class="text-2xl font-bold text-center mb-8">DevOpsのライフサイクル（無限ループ）</h2>
+            
+            <div class="grid md:grid-cols-2 gap-12 items-center">
+                <div class="loop-container">
+                    <!-- SVG Infinity Loop -->
+                    <svg viewBox="0 0 600 300" class="svg-loop" id="mainSvg">
+                        <!-- Background Path -->
+                        <path id="loopPath" d="M150,150 C150,50 250,50 300,150 C350,250 450,250 450,150 C450,50 350,50 300,150 C250,250 150,250 150,150 Z" 
+                              fill="none" stroke="#e2e8f0" stroke-width="34" stroke-linecap="round"/>
+                        
+                        <!-- Dev Side Path (for visual) -->
+                        <path d="M300,150 C250,250 150,250 150,150 C150,50 250,50 300,150" 
+                              fill="none" stroke="#3b82f6" stroke-width="32" stroke-dasharray="10, 2" opacity="0.3"/>
+                        
+                        <!-- Ops Side Path (for visual) -->
+                        <path d="M300,150 C350,50 450,50 450,150 C450,250 350,250 300,150" 
+                              fill="none" stroke="#10b981" stroke-width="32" stroke-dasharray="10, 2" opacity="0.3"/>
+
+                        <!-- Moving Group (Dot + Text) -->
+                        <g id="movingGroup">
+                            <circle id="movingDot" r="22" class="pulse-dot" />
+                            <text id="movingText" class="dot-text">Plan</text>
+                            <animateMotion id="loopAnimation" dur="10s" repeatCount="indefinite">
+                                <mpath href="#loopPath" />
+                            </animateMotion>
+                        </g>
+
+                        <!-- Static Nodes for interaction -->
+                        <circle cx="150" cy="150" r="10" fill="#1d4ed8" class="cursor-pointer" onclick="showStep('plan')"/>
+                        <circle cx="200" cy="80" r="10" fill="#1d4ed8" class="cursor-pointer" onclick="showStep('code')"/>
+                        <circle cx="250" cy="120" r="10" fill="#1d4ed8" class="cursor-pointer" onclick="showStep('build')"/>
+                        <circle cx="200" cy="220" r="10" fill="#1d4ed8" class="cursor-pointer" onclick="showStep('test')"/>
+
+                        <circle cx="350" cy="120" r="10" fill="#047857" class="cursor-pointer" onclick="showStep('release')"/>
+                        <circle cx="400" cy="80" r="10" fill="#047857" class="cursor-pointer" onclick="showStep('deploy')"/>
+                        <circle cx="450" cy="150" r="10" fill="#047857" class="cursor-pointer" onclick="showStep('operate')"/>
+                        <circle cx="400" cy="220" r="10" fill="#047857" class="cursor-pointer" onclick="showStep('monitor')"/>
+
+                        <text x="50" y="40" class="text-xl font-bold fill-blue-600">Dev (開発)</text>
+                        <text x="450" y="40" class="text-xl font-bold fill-emerald-600">Ops (運用)</text>
+                    </svg>
+                </div>
+
+                <div id="step-display" class="bg-slate-50 p-6 rounded-2xl min-h-[300px] border border-slate-200">
+                    <div id="default-msg" class="step-info active text-center py-12">
+                        <p class="text-slate-500 mb-4">ドットの中の文字が段階に合わせて変化します。<br>各ポイントをクリックして詳細を確認しましょう。</p>
+                        <div class="inline-block px-4 py-2 bg-blue-100 text-blue-700 rounded-full text-sm font-bold">動的ラベル追加</div>
+                    </div>
+
+                    <!-- Step Contents -->
+                    <div id="plan" class="step-info">
+                        <span class="px-3 py-1 bg-blue-600 text-white rounded text-xs">開発フェーズ</span>
+                        <h3 class="text-2xl font-bold mt-2 text-blue-600">Plan (計画)</h3>
+                        <p class="mt-4 text-slate-600 leading-relaxed">何を作るか、どのような価値を提供するかを決めます。ユーザーのフィードバックや市場のニーズを元にバックログを作成します。</p>
+                    </div>
+
+                    <div id="code" class="step-info">
+                        <span class="px-3 py-1 bg-blue-600 text-white rounded text-xs">開発フェーズ</span>
+                        <h3 class="text-2xl font-bold mt-2 text-blue-600">Code (実装)</h3>
+                        <p class="mt-4 text-slate-600 leading-relaxed">設計に基づきプログラムを記述します。Gitなどのバージョン管理ツールを使用し、チーム内でコードを共有・管理します。</p>
+                    </div>
+
+                    <div id="build" class="step-info">
+                        <span class="px-3 py-1 bg-blue-600 text-white rounded text-xs">開発フェーズ</span>
+                        <h3 class="text-2xl font-bold mt-2 text-blue-600">Build (ビルド)</h3>
+                        <p class="mt-4 text-slate-600 leading-relaxed">書かれたコードをコンパイルし、実行可能な形式にまとめます。CI(継続的インテグレーション)ツールで自動化されます。</p>
+                    </div>
+
+                    <div id="test" class="step-info">
+                        <span class="px-3 py-1 bg-blue-600 text-white rounded text-xs">開発フェーズ</span>
+                        <h3 class="text-2xl font-bold mt-2 text-blue-600">Test (テスト)</h3>
+                        <p class="mt-4 text-slate-600 leading-relaxed">バグがないか、要求通りに動くかをチェックします。自動テストを組み込むことで、品質を高速に担保します。</p>
+                    </div>
+
+                    <div id="release" class="step-info">
+                        <span class="px-3 py-1 bg-emerald-600 text-white rounded text-xs">運用フェーズ</span>
+                        <h3 class="text-2xl font-bold mt-2 text-emerald-600">Release (リリース)</h3>
+                        <p class="mt-4 text-slate-600 leading-relaxed">テストを通過したものを公開の準備を整えます。いつでも本番環境に出せる状態(継続的デリバリー)を維持します。</p>
+                    </div>
+
+                    <div id="deploy" class="step-info">
+                        <span class="px-3 py-1 bg-emerald-600 text-white rounded text-xs">運用フェーズ</span>
+                        <h3 class="text-2xl font-bold mt-2 text-emerald-600">Deploy (デプロイ)</h3>
+                        <p class="mt-4 text-slate-600 leading-relaxed">本番環境へ反映させます。最近では、ユーザーに影響を与えず切り替える手法（ブルーグリーンデプロイメント等）が一般的です。</p>
+                    </div>
+
+                    <div id="operate" class="step-info">
+                        <span class="px-3 py-1 bg-emerald-600 text-white rounded text-xs">運用フェーズ</span>
+                        <h3 class="text-2xl font-bold mt-2 text-emerald-600">Operate (運用)</h3>
+                        <p class="mt-4 text-slate-600 leading-relaxed">サービスを安定稼働させます。インフラの管理やスケーリング、セキュリティの維持などを行います。</p>
+                    </div>
+
+                    <div id="monitor" class="step-info">
+                        <span class="px-3 py-1 bg-emerald-600 text-white rounded text-xs">運用フェーズ</span>
+                        <h3 class="text-2xl font-bold mt-2 text-emerald-600">Monitor (監視)</h3>
+                        <p class="mt-4 text-slate-600 leading-relaxed">稼働状況やエラーログ、ユーザーの行動を分析します。ここでの気づきが次の「Plan(計画)」へと繋がります。</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Key Concepts -->
+        <section class="grid md:grid-cols-3 gap-6 mb-16">
+            <div class="bg-white p-6 rounded-2xl shadow-md card-hover border-t-4 border-blue-500">
+                <div class="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center mb-4 text-blue-600">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                    </svg>
+                </div>
+                <h4 class="font-bold text-lg mb-2">自動化 (Automation)</h4>
+                <p class="text-slate-600 text-sm">手作業によるミスを減らし、スピードを上げるために、ビルド・テスト・デプロイを自動化します(CI/CD)。</p>
+            </div>
+            
+            <div class="bg-white p-6 rounded-2xl shadow-md card-hover border-t-4 border-purple-500">
+                <div class="w-12 h-12 bg-purple-100 rounded-full flex items-center justify-center mb-4 text-purple-600">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
+                    </svg>
+                </div>
+                <h4 class="font-bold text-lg mb-2">文化の変革 (Culture)</h4>
+                <p class="text-slate-600 text-sm">「開発のせい」「運用のせい」という壁を取り払い、共通の目標に向かって協力する文化を築きます。</p>
+            </div>
+
+            <div class="bg-white p-6 rounded-2xl shadow-md card-hover border-t-4 border-emerald-500">
+                <div class="w-12 h-12 bg-emerald-100 rounded-full flex items-center justify-center mb-4 text-emerald-600">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                    </svg>
+                </div>
+                <h4 class="font-bold text-lg mb-2">継続的フィードバック</h4>
+                <p class="text-slate-600 text-sm">監視ツールやユーザーの声からデータを収集し、即座に次の開発サイクルへ反映させます。</p>
+            </div>
+        </section>
+
+        <!-- Summary -->
+        <section class="bg-slate-800 text-white rounded-3xl p-8 text-center">
+            <h2 class="text-2xl font-bold mb-4">なぜDevOpsが必要なのか？</h2>
+            <div class="flex flex-wrap justify-center gap-8 mt-8">
+                <div class="max-w-[200px]">
+                    <div class="text-4xl font-bold text-blue-400 mb-2">Faster</div>
+                    <p class="text-sm opacity-80">市場への投入スピードが飛躍的に向上します。</p>
+                </div>
+                <div class="max-w-[200px]">
+                    <div class="text-4xl font-bold text-emerald-400 mb-2">Safer</div>
+                    <p class="text-sm opacity-80">自動化と監視により、システム障害を減らし、回復を早めます。</p>
+                </div>
+                <div class="max-w-[200px]">
+                    <div class="text-4xl font-bold text-purple-400 mb-2">Happier</div>
+                    <p class="text-sm opacity-80">開発者と運用者が協力し、より創造的な仕事に集中できます。</p>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="py-12 text-center text-slate-500 text-sm">
+        <p>&copy; 2024 DevOps Learning Guide. Keep Coding, Keep Operating.</p>
+    </footer>
+
+    <script>
+        const steps = [
+            { name: 'Plan', side: 'dev' },
+            { name: 'Code', side: 'dev' },
+            { name: 'Build', side: 'dev' },
+            { name: 'Test', side: 'dev' },
+            { name: 'Release', side: 'ops' },
+            { name: 'Deploy', side: 'ops' },
+            { name: 'Operate', side: 'ops' },
+            { name: 'Monitor', side: 'ops' }
+        ];
+
+        const movingText = document.getElementById('movingText');
+        const movingDot = document.getElementById('movingDot');
+        const animation = document.getElementById('loopAnimation');
+
+        // Update dot text based on progress of animation
+        function updateDotLabel() {
+            const duration = 10000; // 10s
+            const startTime = Date.now();
+
+            setInterval(() => {
+                const elapsed = (Date.now() - startTime) % duration;
+                const progress = elapsed / duration;
+                
+                const stepIndex = Math.floor(progress * steps.length);
+                const currentStep = steps[stepIndex];
+
+                if (movingText.textContent !== currentStep.name) {
+                    movingText.textContent = currentStep.name;
+                    const color = currentStep.side === 'dev' ? '#3b82f6' : '#10b981';
+                    movingDot.style.fill = color;
+                }
+            }, 100);
+        }
+
+        function showStep(stepId) {
+            document.querySelectorAll('.step-info').forEach(info => {
+                info.classList.remove('active');
+            });
+
+            const target = document.getElementById(stepId);
+            if(target) {
+                target.classList.add('active');
+                gsap.from(target, { y: 20, opacity: 0, duration: 0.4, ease: "power2.out" });
+            }
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            updateDotLabel();
+
+            gsap.from("header > *", { 
+                y: 30, 
+                opacity: 0, 
+                duration: 0.8, 
+                stagger: 0.2, 
+                ease: "power3.out" 
+            });
+
+            gsap.from(".card-hover", {
+                y: 50,
+                opacity: 0,
+                duration: 0.6,
+                stagger: 0.1,
+                ease: "back.out(1.7)",
+                scrollTrigger: {
+                    trigger: ".card-hover",
+                    start: "top 80%"
+                }
+            });
+        });
+    </script>
+</body>
+</html>
